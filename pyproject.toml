@@ -1,0 +1,10 @@
+[project]
+name = "document-ai"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "faker>=40.8.0",
+    "reportlab>=4.4.10",
+]
