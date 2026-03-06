@@ -1,8 +1,16 @@
 """
 Generate realistic filled insurance application forms and questionnaires as PDFs.
 Requires: pip install reportlab faker
+
+Includes synthetic ACORD-style forms for Document AI testing:
+    - ACORD 125 (Commercial Insurance Application)
+    - ACORD 126 (Commercial General Liability Section)
+    - ACORD 140 (Property Section)
+
+These are non-official, fake filled samples for development/testing only.
 """
 
+import argparse
 import random
 from datetime import date, timedelta
 from pathlib import Path
@@ -845,27 +853,314 @@ def generate_loss_run(index=0):
 
 
 # ---------------------------------------------------------------------------
+# ACORD-style forms (synthetic, non-official)
+# ---------------------------------------------------------------------------
+
+def fake_fein() -> str:
+    return f"{random.randint(10, 99)}-{random.randint(1000000, 9999999)}"
+
+
+def fake_acord_id() -> str:
+    return f"A{random.randint(100000000, 999999999)}"
+
+
+def generate_acord_125(index=0):
+    company = fake.company().upper()
+    contact = fake.name()
+    contact_title = random.choice([
+        "PRESIDENT", "OWNER", "RISK MANAGER", "CONTROLLER", "CFO", "OPERATIONS DIRECTOR"
+    ])
+    eff_date = date.today() + timedelta(days=random.randint(3, 45))
+    exp_date = eff_date + timedelta(days=365)
+
+    filename = OUTPUT_DIR / f"acord-125-commercial-insurance-application-{index:02d}.pdf"
+    doc = SimpleDocTemplate(
+        str(filename),
+        pagesize=letter,
+        leftMargin=0.85 * inch,
+        rightMargin=0.85 * inch,
+        topMargin=0.75 * inch,
+        bottomMargin=0.75 * inch,
+    )
+    story = []
+
+    story.append(Paragraph("ACORD® 125 (STYLE) — COMMERCIAL INSURANCE APPLICATION", TITLE_STYLE))
+    story.append(Paragraph("SYNTHETIC / NON-OFFICIAL SAMPLE — FOR DOCUMENT AI TESTING", SUBTITLE_STYLE))
+    story.append(HRFlowable(width="100%", thickness=1.4, color=colors.HexColor("#1a3a5c")))
+    story.append(Spacer(1, 0.08 * inch))
+
+    story.append(Paragraph("SECTION 1 — APPLICANT / POLICY INFORMATION", SECTION_STYLE))
+    story.append(Spacer(1, 0.04 * inch))
+    for table in two_col_fields([
+        ("Date (MM/DD/YYYY)", date.today().strftime("%m/%d/%Y")),
+        ("Producer", f"{fake.company()} Insurance Services"),
+        ("Applicant Name", company),
+        ("DBA", random.choice(["N/A", f"{company.split()[0]} GROUP", f"{company.split()[0]} SOLUTIONS"])),
+        ("Mailing Address", fake.street_address().upper()),
+        ("City / State / ZIP", f"{fake.city().upper()}, {fake.state_abbr()} {fake.zipcode()}"),
+        ("FEIN", fake_fein()),
+        ("Web Address", f"WWW.{company.replace(' ', '').replace(',', '').replace('.', '')[:20]}.COM"),
+        ("Contact Person", contact.upper()),
+        ("Contact Title", contact_title),
+        ("Phone", fake.phone_number()),
+        ("Email", fake.company_email()),
+        ("Policy Effective", eff_date.strftime("%m/%d/%Y")),
+        ("Policy Expiration", exp_date.strftime("%m/%d/%Y")),
+        ("Business Type", random.choice(["CORPORATION", "LLC", "PARTNERSHIP", "INDIVIDUAL"])) ,
+        ("Years in Business", str(random.randint(1, 40))),
+    ]):
+        story.append(table)
+        story.append(Spacer(1, 0.04 * inch))
+
+    story.append(Spacer(1, 0.04 * inch))
+    story.append(Paragraph("SECTION 2 — LINES OF BUSINESS REQUESTED", SECTION_STYLE))
+    lob = {
+        "Commercial General Liability": True,
+        "Commercial Property": random.random() > 0.2,
+        "Commercial Auto": random.random() > 0.4,
+        "Workers Compensation": random.random() > 0.45,
+        "Umbrella / Excess": random.random() > 0.5,
+        "Cyber Liability": random.random() > 0.35,
+    }
+    for line, selected in lob.items():
+        mark = "[X]" if selected else "[ ]"
+        story.append(Paragraph(f"{mark}  {line}", BODY_STYLE))
+
+    story.append(Spacer(1, 0.07 * inch))
+    story.append(Paragraph("SECTION 3 — PRIOR CARRIER / LOSS HISTORY", SECTION_STYLE))
+    for table in two_col_fields([
+        ("Current Carrier", random.choice(["Travelers", "The Hartford", "CNA", "Zurich", "Liberty Mutual"])) ,
+        ("Policy #", fake_acord_id()),
+        ("Any losses in prior 5 years?", yn(random.random() > 0.65)),
+        ("Bankruptcy in last 5 years?", yn(random.random() > 0.9)),
+        ("Policy cancelled/non-renewed?", yn(random.random() > 0.85)),
+        ("Reason", random.choice(["N/A", "Carrier appetite change", "Pricing", "Claims frequency"])),
+    ]):
+        story.append(table)
+        story.append(Spacer(1, 0.04 * inch))
+
+    story.append(Spacer(1, 0.08 * inch))
+    story.append(Paragraph("Applicant Signature: ________________________________", BODY_STYLE))
+    story.append(Paragraph(f"Date: {date.today().strftime('%m/%d/%Y')}", BODY_STYLE))
+    story.append(Spacer(1, 0.08 * inch))
+    story.append(Paragraph("This document is a synthetic ACORD-style sample and is not an official ACORD form.", SMALL_STYLE))
+
+    doc.build(story)
+    return filename
+
+
+def generate_acord_126(index=0):
+    company = fake.company().upper()
+    gross_sales = random.randint(1, 150) * 100000
+    payroll = random.randint(1, 90) * 50000
+    subcontract_cost = random.randint(0, 30) * 50000
+    occ_limit = random.choice(["$1,000,000", "$2,000,000"])
+    agg_limit = random.choice(["$2,000,000", "$4,000,000", "$5,000,000"])
+
+    filename = OUTPUT_DIR / f"acord-126-cgl-section-{index:02d}.pdf"
+    doc = SimpleDocTemplate(
+        str(filename),
+        pagesize=letter,
+        leftMargin=0.85 * inch,
+        rightMargin=0.85 * inch,
+        topMargin=0.75 * inch,
+        bottomMargin=0.75 * inch,
+    )
+    story = []
+
+    story.append(Paragraph("ACORD® 126 (STYLE) — COMMERCIAL GENERAL LIABILITY SECTION", TITLE_STYLE))
+    story.append(Paragraph("SYNTHETIC / NON-OFFICIAL SAMPLE — FOR DOCUMENT AI TESTING", SUBTITLE_STYLE))
+    story.append(HRFlowable(width="100%", thickness=1.4, color=colors.HexColor("#1a3a5c")))
+    story.append(Spacer(1, 0.08 * inch))
+
+    story.append(Paragraph("SECTION 1 — NAMED INSURED", SECTION_STYLE))
+    for table in two_col_fields([
+        ("Applicant", company),
+        ("FEIN", fake_fein()),
+        ("Business Description", random.choice([
+            "RESTAURANT / FOOD SERVICE",
+            "JANITORIAL SERVICES",
+            "GENERAL CONTRACTING",
+            "IT CONSULTING SERVICES",
+            "WHOLESALE DISTRIBUTION",
+            "MANUFACTURING - LIGHT ASSEMBLY",
+        ])),
+        ("Years in Business", str(random.randint(1, 35))),
+        ("States of Operation", ", ".join(random.sample(["CA", "TX", "FL", "NY", "IL", "GA", "NC", "WA"], k=random.randint(1, 4)))),
+        ("Website", f"www.{company.replace(' ', '').replace(',', '').replace('.', '')[:18]}.com"),
+    ]):
+        story.append(table)
+        story.append(Spacer(1, 0.04 * inch))
+
+    story.append(Spacer(1, 0.04 * inch))
+    story.append(Paragraph("SECTION 2 — EXPOSURE & LIMITS", SECTION_STYLE))
+    for table in two_col_fields([
+        ("Estimated Annual Gross Sales", f"${gross_sales:,}"),
+        ("Estimated Annual Payroll", f"${payroll:,}"),
+        ("Subcontracted Cost", f"${subcontract_cost:,}"),
+        ("# Full-Time Employees", str(random.randint(3, 400))),
+        ("Occurrence Limit", occ_limit),
+        ("General Aggregate", agg_limit),
+        ("Products/Completed Ops Aggregate", agg_limit),
+        ("Medical Expense (Any one person)", random.choice(["$5,000", "$10,000", "$25,000"])),
+    ]):
+        story.append(table)
+        story.append(Spacer(1, 0.04 * inch))
+
+    story.append(Spacer(1, 0.04 * inch))
+    story.append(Paragraph("SECTION 3 — UNDERWRITING QUESTIONS", SECTION_STYLE))
+    q_values = [
+        ("Any operations involving explosives, blasting, or demolition?", random.random() > 0.9),
+        ("Any work above 3 stories in height?", random.random() > 0.75),
+        ("Any products manufactured under applicant's own label?", random.random() > 0.55),
+        ("Formal written safety program in place?", random.random() > 0.2),
+        ("Certificates of insurance collected from subcontractors?", random.random() > 0.25),
+        ("Any uninsured/underinsured prior losses in 5 years?", random.random() > 0.7),
+    ]
+    for question, value in q_values:
+        story.append(Paragraph(f"{question}  {yn(value)}", BODY_STYLE))
+
+    story.append(Spacer(1, 0.08 * inch))
+    story.append(Paragraph("Producer Signature: ________________________________", BODY_STYLE))
+    story.append(Paragraph("Applicant Signature: ________________________________", BODY_STYLE))
+    story.append(Paragraph(f"Date: {date.today().strftime('%m/%d/%Y')}", BODY_STYLE))
+    story.append(Spacer(1, 0.08 * inch))
+    story.append(Paragraph("This document is a synthetic ACORD-style sample and is not an official ACORD form.", SMALL_STYLE))
+
+    doc.build(story)
+    return filename
+
+
+def generate_acord_140(index=0):
+    company = fake.company().upper()
+    building_count = random.randint(1, 3)
+
+    filename = OUTPUT_DIR / f"acord-140-property-section-{index:02d}.pdf"
+    doc = SimpleDocTemplate(
+        str(filename),
+        pagesize=letter,
+        leftMargin=0.85 * inch,
+        rightMargin=0.85 * inch,
+        topMargin=0.75 * inch,
+        bottomMargin=0.75 * inch,
+    )
+    story = []
+
+    story.append(Paragraph("ACORD® 140 (STYLE) — PROPERTY SECTION", TITLE_STYLE))
+    story.append(Paragraph("SYNTHETIC / NON-OFFICIAL SAMPLE — FOR DOCUMENT AI TESTING", SUBTITLE_STYLE))
+    story.append(HRFlowable(width="100%", thickness=1.4, color=colors.HexColor("#1a3a5c")))
+    story.append(Spacer(1, 0.08 * inch))
+
+    story.append(Paragraph("SECTION 1 — APPLICANT / PREMISES", SECTION_STYLE))
+    for table in two_col_fields([
+        ("Applicant", company),
+        ("FEIN", fake_fein()),
+        ("Premises Address", fake.street_address().upper()),
+        ("City / State / ZIP", f"{fake.city().upper()}, {fake.state_abbr()} {fake.zipcode()}"),
+        ("Occupancy", random.choice(["OFFICE", "RETAIL", "LIGHT MANUFACTURING", "WAREHOUSE", "MIXED USE"])),
+        ("Protection Class", random.choice(["2", "3", "4", "5", "6", "7"])),
+        ("Construction Type", random.choice(["FRAME", "JOISTED MASONRY", "NON-COMBUSTIBLE", "MASONRY NON-COMBUSTIBLE"])),
+        ("Year Built", str(random.randint(1955, 2023))),
+    ]):
+        story.append(table)
+        story.append(Spacer(1, 0.04 * inch))
+
+    story.append(Spacer(1, 0.04 * inch))
+    story.append(Paragraph("SECTION 2 — BUILDING / COVERAGE SCHEDULE", SECTION_STYLE))
+
+    schedule_rows = [[
+        "Bldg #", "Const", "Sprinkler", "Sq Ft", "Bldg Limit", "BPP Limit", "Deductible"
+    ]]
+    for building in range(1, building_count + 1):
+        sqft = random.randint(1500, 85000)
+        schedule_rows.append([
+            str(building),
+            random.choice(["F", "JM", "NC", "MNC"]),
+            random.choice(["Y", "N"]),
+            f"{sqft:,}",
+            f"${random.randint(3, 80) * 100000:,}",
+            f"${random.randint(1, 45) * 50000:,}",
+            random.choice(["$1,000", "$2,500", "$5,000", "$10,000"]),
+        ])
+
+    schedule = Table(
+        schedule_rows,
+        colWidths=[0.6 * inch, 0.6 * inch, 0.7 * inch, 0.8 * inch, 1.2 * inch, 1.1 * inch, 1.0 * inch],
+    )
+    schedule.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2d6a9f")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#eef3f8")]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.append(schedule)
+
+    story.append(Spacer(1, 0.06 * inch))
+    story.append(Paragraph("SECTION 3 — ADDITIONAL COVERAGES", SECTION_STYLE))
+    add_cov = [
+        "Business Income",
+        "Extra Expense",
+        "Equipment Breakdown",
+        "Ordinance or Law",
+        "Sewer Backup",
+        "Earthquake",
+        "Flood",
+    ]
+    selected = set(random.sample(add_cov, k=random.randint(2, 5)))
+    for cov in add_cov:
+        mark = "[X]" if cov in selected else "[ ]"
+        story.append(Paragraph(f"{mark}  {cov}", BODY_STYLE))
+
+    story.append(Spacer(1, 0.08 * inch))
+    story.append(Paragraph("Applicant Signature: ________________________________", BODY_STYLE))
+    story.append(Paragraph(f"Date: {date.today().strftime('%m/%d/%Y')}", BODY_STYLE))
+    story.append(Spacer(1, 0.08 * inch))
+    story.append(Paragraph("This document is a synthetic ACORD-style sample and is not an official ACORD form.", SMALL_STYLE))
+
+    doc.build(story)
+    return filename
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
 def main():
-    count = 3  # number of each form type to generate
+    parser = argparse.ArgumentParser(description="Generate synthetic insurance PDF forms.")
+    parser.add_argument("--count", type=int, default=3, help="Number of PDFs to generate per selected type.")
+    parser.add_argument(
+        "--types",
+        nargs="+",
+        default=["cyber", "cgl", "health", "lossrun", "acord125", "acord126", "acord140"],
+        choices=["cyber", "cgl", "health", "lossrun", "acord125", "acord126", "acord140"],
+        help="Form types to generate.",
+    )
+    args = parser.parse_args()
 
+    generators = {
+        "cyber": generate_cyber_application,
+        "cgl": generate_cgl_application,
+        "health": generate_health_enrollment,
+        "lossrun": generate_loss_run,
+        "acord125": generate_acord_125,
+        "acord126": generate_acord_126,
+        "acord140": generate_acord_140,
+    }
+
+    total = 0
     print(f"Generating PDFs in: {OUTPUT_DIR}")
-    for i in range(count):
-        f = generate_cyber_application(i)
-        print(f"  [cyber]   {f.name}")
-    for i in range(count):
-        f = generate_cgl_application(i)
-        print(f"  [cgl]     {f.name}")
-    for i in range(count):
-        f = generate_health_enrollment(i)
-        print(f"  [health]  {f.name}")
-    for i in range(count):
-        f = generate_loss_run(i)
-        print(f"  [loss run]{f.name}")
+    for form_type in args.types:
+        gen = generators[form_type]
+        for i in range(args.count):
+            out = gen(i)
+            total += 1
+            print(f"  [{form_type:<8}] {out.name}")
 
-    print(f"\nDone. {count * 4} PDFs generated.")
+    print(f"\nDone. {total} PDFs generated.")
 
 
 if __name__ == "__main__":
